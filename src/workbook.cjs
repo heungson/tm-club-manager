@@ -55,10 +55,7 @@ function planChanges(book, before, next) {
       for (const [key, r] of [['owner', row], ['project', row + 1], ['title', row + 2], ['evaluator', 30 + slot]]) {
         change(roles, column + r, old?.[key], item[key]);
       }
-      if (item.duration === old?.duration && item.plannedMinutes && +item.plannedMinutes !== +old.plannedMinutes) {
-        const limit = Number(item.duration?.match(/(\d+)\D*$/)?.[1]);
-        if (limit !== +item.plannedMinutes) item.duration = +item.plannedMinutes === 7 ? '5 - 6 - 7' : item.plannedMinutes + ' min';
-      }
+      if (!item.duration && !old?.duration && item.plannedMinutes) item.duration = '5 - 6 - 7';
       change(roles, column + (row + 3), old?.duration, item.duration);
     }
     return changes;

@@ -1,10 +1,11 @@
+const { speechTiming, bufferSpeeches } = require('./timing.js');
 const { randomUUID } = require('node:crypto');
 
 const standingRows = { Chairperson: 4, Toastmaster: 5, 'General Evaluator': 6, Topicsmaster: 7, Timer: 8, 'Ah-Counter': 9, Grammarian: 10, 'Word & Quote Master': 11, 'Debate Master': 12, 'Quiz Master': 13 };
 const labels = { welcome: 'Welcome', roles: 'Meeting roles', word: 'Word and quote', speech: 'Prepared speech', break: 'Break', topics: 'Table Topics', debate: 'Debate', evaluations: 'Evaluations and reports', awards: 'Awards', closing: 'Closing', custom: 'Custom segment' };
 const defaultMeetingTimes = { plannedStart: '19:30', targetEnd: '21:30' };
 const defaultSegmentMinutes = {
-  welcome: 10, roles: 8, word: 2, speech: 10, break: 10, topics: 20,
+  welcome: 10, roles: 5, word: 5, speech: 10, break: 10, topics: 20,
   debate: 20, evaluations: 25, awards: 5, closing: 10, custom: 10,
 };
 const types = ['Paid member', 'Guest', 'Honorary member'];
@@ -29,32 +30,13 @@ function makeFormat(name) {
   return ['welcome', 'roles', 'word', ...middle, 'evaluations', 'awards', 'closing'].map(newItem);
 }
 
-function speechCards(meeting, item) {
-  if (item.type !== 'speech') return;
-  const limit = item.duration?.trim();
-  if (!limit && meeting.tab && (!item.plannedMinutes || +item.plannedMinutes === 7)) return [5, 6, 7];
-  const match = limit?.match(/^(\d+)\s*[-–—~]\s*(\d+)(?:\s*[-–—~]\s*(\d+))?\s*(?:min(?:utes?)?s?)?$/i);
-  if (!match) return;
-  const green = +match[1], red = +(match[3] || match[2]);
-  const yellow = match[3] ? +match[2] : (green + red) / 2;
-  if (green < yellow && yellow < red) return [green, yellow, red];
-}
-
-function suggestedMinutes(meeting, item) {
-  if (meeting.tab && item.type === 'speech') {
-    const minutes = speechCards(meeting, item)?.[2] || Number(item.duration?.trim().match(/^(\d+)\s*(?:min(?:utes?)?s?)?$/i)?.[1]);
-    if (minutes > 0 && minutes <= 999) return minutes;
-  }
-  return defaultSegmentMinutes[item.type];
-}
-
 function fillMissingTiming(meeting) {
   return {
     ...meeting,
     plannedStart: meeting.plannedStart || defaultMeetingTimes.plannedStart,
     targetEnd: meeting.targetEnd || defaultMeetingTimes.targetEnd,
-    agenda: meeting.agenda.map(item => item.included && !item.plannedMinutes
-      ? { ...item, plannedMinutes: suggestedMinutes(meeting, item) } : item),
+    agenda: bufferSpeeches(meeting.agenda).map(item => item.included && !item.plannedMinutes
+      ? { ...item, plannedMinutes: defaultSegmentMinutes[item.type] } : item),
   };
 }
 
@@ -148,7 +130,7 @@ function buildDeck(meeting) {
       case 'closing': lines = ['Role sign-up · Guest feedback · Group photo']; cue = 'Invite sign-ups and guest feedback, then close the meeting.'; break;
     }
     return [
-      { id: item.id, name, title, lines, cue: item.notes || cue, image: item.image || null, cards: speechCards(meeting, item) },
+      { id: item.id, name, title, lines, cue: item.notes || cue, image: item.image || null, cards: type === 'speech' ? speechTiming(item).cards : undefined },
       ...questions.map((question, index) => ({
         id: `${item.id}:question:${index + 1}`,
         name: `Table Topics · Question ${index + 1}`,

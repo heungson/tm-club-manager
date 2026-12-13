@@ -259,6 +259,11 @@ async function chooseMeeting(id) {
   slideIndex = 0;
   deck = null;
   const selected = draft;
+  if (selected) {
+    const buffered = bufferSpeeches(selected.agenda);
+    suggestedTiming = buffered.some((item, i) => item.plannedMinutes !== selected.agenda[i].plannedMinutes);
+    selected.agenda = buffered;
+  }
   if (selected?.agenda.some(item => item.included) && !/no\s+meeting|^holiday$/i.test(selected.event)) {
     if (!selected.plannedStart || hasMissingAgendaMinutes(selected)) {
       const timed = await fillAgendaMinutes(selected);
@@ -403,10 +408,14 @@ function meetingSchedule(meeting) {
   if (start !== null && target !== null && target < start) target += 1440;
   let cursor = start;
   const slots = new Map();
-  for (const item of meeting.agenda.filter(item => item.included)) {
-    const minutes = /^[1-9]\d{0,2}$/.test(item.plannedMinutes) ? Number(item.plannedMinutes) : null;
+  const items = meeting.agenda.filter(item => item.included);
+  for (const [index, item] of items.entries()) {
+    if (index && cursor !== null) cursor = Math.ceil(cursor / 5) * 5;
+    const speech = item.type === 'speech';
+    const minutes = speech ? speechTiming(item).minutes : /^[1-9]\d{0,2}$/.test(item.plannedMinutes) ? Number(item.plannedMinutes) : null;
     const end = cursor === null || minutes === null ? null : cursor + minutes;
-    slots.set(item.id, { start: cursor, end });
+    const vote = speech && items[index + 1]?.type !== 'speech' && end !== null ? end - 2 : null;
+    slots.set(item.id, { start: cursor, end, vote });
     cursor = end;
   }
   return { start, end: slots.size ? cursor : null, target, slots };
@@ -423,6 +432,12 @@ function agendaSlot(slot) {
   return slot ? `${agendaTime(slot.start)}–${agendaTime(slot.end)}` : '';
 }
 
+function speechNote(item, slot) {
+  const timing = speechTiming(item);
+  const vote = slot?.vote != null ? ' · ' + agendaTime(slot.vote) + ' Timer’s report and Best Speaker vote' : '';
+  return timing.red + ' min speech · 1 min silence · ' + (timing.minutes - timing.red - 1) + ' min buffer' + vote;
+}
+
 function updateAgendaTimes() {
   const schedule = meetingSchedule(draft);
   root.querySelector('.readiness').innerHTML = readiness(schedule);
@@ -430,6 +445,8 @@ function updateAgendaTimes() {
   for (const label of root.querySelectorAll('[data-agenda-time]')) {
     const slot = schedule.slots.get(label.dataset.agendaTime);
     label.textContent = slot ? agendaTime(slot.start) : 'Skipped';
+    const note = label.parentElement.querySelector('.speech-note');
+    if (note) note.textContent = speechNote(draft.agenda.find(item => item.id === label.dataset.agendaTime), slot);
   }
 }
 
@@ -467,7 +484,8 @@ function localProgram(rows, meeting) {
   const program = [];
   const items = meeting.agenda.filter(item => item.included);
   items.forEach((item, index) => {
-    const time = agendaTime(schedule.slots.get(item.id).start);
+    const slot = schedule.slots.get(item.id);
+    const time = agendaTime(slot.start);
     const block = sections[item.type];
     const lead = item.owner || meeting.roles[item.type === 'topics' ? 'Topicsmaster' : leadRoles[item.type]] || '';
     if (item.type === 'speech') {
@@ -475,20 +493,22 @@ function localProgram(rows, meeting) {
         program.push([cell(2, time), cell(3, block?.title || 'Prepared speech session', 5), cell(8, meeting.roles.Toastmaster)]);
         program.push([cell(2), cell(3, 'Project'), cell(4, 'Speech title', 2), cell(6, 'Speaker'), cell(7, 'Time'), cell(8, 'Evaluator')]);
       }
-      const limit = item.duration || (item.plannedMinutes ? item.plannedMinutes + ' min' : 'TBD');
-      program.push([cell(2), cell(3, item.project), cell(4, item.title, 2), cell(6, item.owner), cell(7, limit), cell(8, item.evaluator)]);
+      const limit = item.duration || '5 - 6 - 7';
+      program.push([cell(2, time), cell(3, item.project), cell(4, item.title, 2), cell(6, item.owner), cell(7, limit), cell(8, item.evaluator)]);
       if (items[index + 1]?.type !== 'speech') {
-        const note = rows.flat().find(x => x.c === 3 && /silence after each speech/i.test(x.text));
-        if (note) program.push([cell(2), cell(3, note.text, 6)]);
+        program.push([cell(2), cell(3, 'One minute of silence after each speech', 6)]);
+        program.push([cell(2, agendaTime(slot.vote)), cell(3, 'Timer’s report and Best Speaker vote', 6)]);
       }
       return;
     }
-    const duration = item.type === 'custom' && item.plannedMinutes ? ' · ' + item.plannedMinutes + ' min' : '';
-    program.push([cell(2, time), cell(3, (item.title || block?.title || labels[item.type]) + duration, 5), cell(8, lead)]);
+    program.push([cell(2, time), cell(3, item.title || block?.title || labels[item.type], 5), cell(8, lead)]);
     if (block) program.push(...block.details);
   });
   return Array.from({ length: Math.max(rows.length, program.length) }, (_, i) => {
     const info = rows[i]?.filter(x => x.c === 1) || [cell(1)];
+    const label = rows[i - 1]?.find(x => x.c === 1)?.text;
+    const field = { Theme: 'theme', 'Theme Question': 'question', 'Word of the Day': 'word', 'Quote of the Day': 'quote' }[label];
+    if (info[0] && field && meeting[field]) info[0] = { ...info[0], text: meeting[field] };
     if (info[0] && /am|pm/i.test(info[0].text) && /\d:\d\d/.test(info[0].text)) info[0] = cell(1, agendaSlot(schedule));
     return [...info, ...(program[i] || [cell(2, '', 7)])];
   });
@@ -496,7 +516,7 @@ function localProgram(rows, meeting) {
 
 function workbookAgenda(rows) {
   const program = rows.map(row => {
-    const timed = row.some(cell => cell.c === 2 && cell.text);
+    const timed = row.some(cell => cell.c === 2 && cell.text) && !row.some(cell => cell.c === 6);
     const labels = row.some(cell => cell.c === 3 && cell.text === 'Project');
     return `<tr class="${timed ? 'timed' : labels ? 'speech-labels' : ''}">${row.map(({ c, text, height, width, bold }) =>
       `<td class="col-${c}${bold ? ' strong' : ''}" rowspan="${height}" colspan="${width}">${escape(text)}</td>`
@@ -525,7 +545,8 @@ function printedAgenda(meeting) {
     if (item.type === 'speech') {
       const heading = items[index - 1]?.type === 'speech' ? '' : `<tr class="agenda-sheet-section"><td></td><th colspan="4" scope="colgroup">Prepared speech session</th><td>${escape(roles.Toastmaster)}</td></tr>
         <tr class="agenda-sheet-labels"><td></td><td>Project</td><td>Speech title</td><td>Speaker</td><td>Time limit</td><td>Evaluator</td></tr>`;
-      return `${heading}<tr>${time}<td>${escape(item.project || '—')}</td><td><strong>${escape(item.title || 'Prepared speech')}</strong></td><td>${escape(item.owner || 'Open')}</td><td>${escape(item.duration || '—')}</td><td>${escape(item.evaluator || 'Open')}</td></tr>`;
+      const vote = items[index + 1]?.type === 'speech' ? '' : `<tr><td>${agendaTime(slot.vote)}</td><td colspan="5">Timer’s report and Best Speaker vote</td></tr>`;
+      return `${heading}<tr>${time}<td>${escape(item.project || '—')}</td><td><strong>${escape(item.title || 'Prepared speech')}</strong><br>1 min silence after speech</td><td>${escape(item.owner || 'Open')}</td><td>${escape(item.duration || '5 - 6 - 7')}</td><td>${escape(item.evaluator || 'Open')}</td></tr>${vote}`;
     }
     const title = item.title || sectionTitle[item.type] || labels[item.type];
     const lead = item.owner || segmentLead[item.type];
@@ -577,9 +598,9 @@ function timingOptions(schedule) {
     let remaining = schedule.end - schedule.target;
     const cuts = [];
     for (const item of order) {
-      const minutes = Math.min(remaining, item.plannedMinutes - 5);
+      const minutes = Math.min(Math.ceil(remaining / 5) * 5, item.plannedMinutes - 5);
       if (minutes <= 0) continue;
-      remaining -= minutes;
+      remaining = Math.max(0, remaining - minutes);
       cuts.push({ item, minutes });
     }
     if (cuts.length && !options.some(plan => plan.cuts.every(cut => cuts.some(other => other.item === cut.item && other.minutes === cut.minutes)))) {
@@ -676,7 +697,7 @@ function agendaPage() {
     return `<tr data-type="${item.type}" class="segment${expanded ? ' expanded' : ''}" data-item="${id}">
       <td class="agenda-slot" data-agenda-time="${id}">${item.included ? agendaTime(schedule.slots.get(item.id).start) : 'Skipped'}</td>
       <td class="activity-art">${item.included ? `<button type="button" class="practice-art" data-action="practice-item" data-value="${id}" title="Rehearse this segment" aria-label="Rehearse segment ${index+1}">${artwork(item.type)}</button>` : artwork(item.type)}</td>
-      <td><input name="title" aria-label="Activity ${index+1}" placeholder="${escape(type)}" value="${escape(item.title)}">${speech ? '<small>Prepared speech</small>' : ''}</td>
+      <td><input name="title" aria-label="Activity ${index+1}" placeholder="${escape(type)}" value="${escape(item.title)}">${speech ? '<small class="speech-note">' + speechNote(item, schedule.slots.get(item.id)) + '</small>' : ''}</td>
       <td>${lead ? assignmentControl('assign-draft', lead.key, lead.label, lead.name) : '—'}
         ${speech ? `<div class="evaluation">Evaluator ${assignmentControl('assign-draft', 'evaluator:' + item.id, 'Evaluator', item.evaluator)}</div>` : ''}</td>
       <td class="minutes"><input aria-label="Minutes for segment ${index+1}" type="number" min="1" max="999" step="1" name="plannedMinutes" value="${escape(item.plannedMinutes)}"> min</td>
@@ -1518,6 +1539,10 @@ function updateClock() {
     const [green, yellow, red] = cards;
     color = seconds >= red * 60 ? 'Red' : seconds >= yellow * 60 ? 'Yellow' : seconds >= green * 60 ? 'Green' : '';
     signal = (color || 'Speech') + ' · ' + cards.join('–') + ' min';
+  } else if (item?.type === 'speech') {
+    const { red } = speechTiming(item);
+    if (seconds >= red * 60) color = 'Red';
+    signal = (color ? 'Time up' : 'Speech') + ' · ' + red + ' min';
   } else if (+item?.plannedMinutes > 0) {
     if (seconds >= item.plannedMinutes * 60) color = 'Red';
     signal = (color ? 'Time up' : 'Segment') + ' · ' + item.plannedMinutes + ' min';
@@ -1708,8 +1733,7 @@ async function action(name, value) {
       }
       const status = draftChanged || suggestedTiming ? '<p class="agenda-preview-note">This preview includes unsaved agenda changes.</p>' : '';
       const rows = profile.handouts?.[meeting.id];
-      const custom = meeting.agenda.some(item => item.included && item.type === 'custom');
-      const layouts = custom ? [['full', 'Full agenda · includes custom segments'], ['sheet', 'Original worksheet · ' + meeting.date]] : [['full', 'Full agenda · ' + meeting.date + ' worksheet']];
+      const layouts = [['full', 'Full agenda · current schedule'], ['sheet', 'Original worksheet · ' + meeting.date]];
       const choice = rows?.length ? select('Preview', 'layout', [...layouts, ['draft', 'App agenda · includes local edits']], 'full') : '';
       const form = showDialog('Print preview', choice + '<p role="status"></p><div id="preview-page"></div>', 'Print…', () => output('agenda:print'));
       const page = form.querySelector('#preview-page');
@@ -1732,7 +1756,7 @@ async function action(name, value) {
       zoom.onclick = () => fitPage(!page.classList.contains('fit-page'));
       function display() {
         const layout = form.elements.layout?.value || 'draft';
-        if (layout === 'full' && custom) {
+        if (layout === 'full') {
           page.innerHTML = '<p class="agenda-preview-note">Uses the current agenda and times. The shared worksheet is unchanged.</p>' + workbookAgenda(localProgram(rows, meeting));
         } else if (layout === 'draft') {
           page.innerHTML = (!rows?.length && profile.google.workbook && meeting.tab !== '27_Roles' ? '<p class="agenda-preview-note">No matching worksheet in the last sync. Use Refresh sheet to check for a full agenda.</p>' : '') + status + printedAgenda(meeting);
@@ -1985,6 +2009,16 @@ if (new URLSearchParams(location.search).has('projection')) {
     draft.agenda.splice(to, 0, draft.agenda.splice(from, 1)[0]);
     draftChanged = true;
     render();
+  });
+  document.addEventListener('change', event => {
+    const target = event.target;
+    const id = target.closest('[data-item]')?.dataset.item;
+    if (!id || !['duration','plannedMinutes'].includes(target.name)) return;
+    const item = draft.agenda.find(entry => entry.id === id);
+    if (item?.type !== 'speech') return;
+    item.plannedMinutes = speechTiming(item).minutes;
+    root.querySelector(`tr.segment[data-item="${CSS.escape(id)}"] [name=plannedMinutes]`).value = item.plannedMinutes;
+    updateAgendaTimes();
   });
   document.addEventListener('input', event => {
     const target = event.target;

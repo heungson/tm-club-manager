@@ -106,7 +106,7 @@ Choose **Print preview** to check the A4 handout. If a dated worksheet exists, t
 
 In `27_Roles`, use one column per meeting. Enter the date in row 1 and the meeting number in row 2. In `27_Agenda`, give each active segment the same meeting date. The app ignores rows with blank dates. Copy the starter rows for each new program. Use **Order** to put a custom segment between existing items. For example, enter 105 for Officer Election between Awards at 100 and Closing at 110.
 
-For a prepared speech, enter the green, yellow and red times in **Cards**. Use spaces around the hyphens, as in `5 - 6 - 7`. The red time sets the suggested length. If both timing fields are blank, the app uses seven minutes.
+For a prepared speech, enter the green, yellow and red times in **Cards**. Use spaces around the hyphens, as in `5 - 6 - 7`. Blank cards default to these times. The agenda reserves at least three extra minutes and rounds up to five minutes. A seven-minute speech gets a ten-minute slot. Allow one minute of silence after each speech. The last two minutes of each speech session are for the Timer’s report and Best Speaker vote.
 
 Use **Save & sync** to review the proposed cell updates. Chrome opens a separate profile for the club workbook. Use an account with edit access. The app checks the resulting values in Drive. If a save stops partway through, check the workbook before retrying. The 2026 sheet accepts role and speech fields. Custom segments for 2026 stay on this device and appear on the app handout. A refresh replaces local changes after confirmation.
 

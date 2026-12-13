@@ -32,7 +32,7 @@ test('A blank speech time uses seven minutes and writes only the timer cell', ()
   grid[13] = ['Speaker', 'Test speaker'];
   const [meeting] = fromRoleGrid(grid, roles.name, 'demo');
   const next = fillMissingTiming(structuredClone(meeting));
-  assert.equal(next.agenda[3].plannedMinutes, 7);
+  assert.equal(next.agenda[3].plannedMinutes, 10);
   assert.deepEqual(buildDeck(next).find(slide => slide.id === next.agenda[3].id).cards, [5, 6, 7]);
   const changes = planChanges(book, meeting, next);
   assert.deepEqual(changes.map(({ address, value }) => [address, value]), [['B17', '5 - 6 - 7']]);
@@ -53,8 +53,22 @@ test('The 2027 agenda follows order, skips blank dates and keeps nonuniform time
   const [meeting] = fromRoleGrid(grid, roles.name, 'demo', rows);
   const next = fillMissingTiming(structuredClone(meeting));
   assert.deepEqual(next.agenda.map(item => item.type), ['speech', 'awards', 'custom', 'closing']);
-  assert.equal(next.agenda[0].plannedMinutes, 15);
+  assert.equal(next.agenda[0].plannedMinutes, 20);
   assert.deepEqual(buildDeck(next)[0].cards, [10, 13, 15]);
   next.agenda[2].plannedMinutes = 12;
-  assert.deepEqual(planChanges(book, meeting, next).map(c => [c.address, c.value]), [['E5', '15'], ['E4', '12']]);
+  assert.deepEqual(planChanges(book, meeting, next).map(c => [c.address, c.value]), [['E5', '20'], ['E4', '12']]);
+});
+
+test('Saved red times become buffered slots without changing timer cards', () => {
+  const { book, grid, roles } = fixture('26');
+  grid[13] = ['Speaker', 'Speaker'];
+  grid[16] = ['Time', '5 - 6 - 7'];
+  const [meeting] = fromRoleGrid(grid, roles.name, 'demo');
+  meeting.agenda[3].plannedMinutes = 7;
+  const next = fillMissingTiming(structuredClone(meeting));
+  assert.equal(next.agenda[3].plannedMinutes, 10);
+  assert.deepEqual(planChanges(book, meeting, next), []);
+  next.agenda[3].plannedMinutes = 15;
+  assert.equal(fillMissingTiming(next).agenda[3].plannedMinutes, 15);
+  assert.deepEqual(planChanges(book, meeting, next), []);
 });

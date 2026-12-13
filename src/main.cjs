@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, safeStorage, screen, shell } = requ
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { bufferSpeeches } = require('./timing.js');
 const { standingRows, labels, seed, newItem, makeFormat, fillMissingTiming, defaultSegmentMinutes, fromRoleGrid, fromAuthorityGrid, eligible, topicQuestions, buildDeck } = require('./data.cjs');
 const { createGoogle } = require('./google.cjs');
 const { planChanges, writeChanges, dateText, retainCustomSegments } = require('./workbook.cjs');
@@ -206,6 +207,7 @@ handle('meeting:new', newMeeting, true);
 const saveMeeting = async (next, metadata = {}) => {
   const previous = meeting(next.id);
   if (!Array.isArray(next.agenda) || next.agenda.some(item => !labels[item.type])) throw new Error('The agenda has an invalid item.');
+  next.agenda = bufferSpeeches(next.agenda);
   const plannedStart = next.plannedStart || '';
   const targetEnd = next.targetEnd || '';
   if ([plannedStart, targetEnd].some(time => time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) throw new Error('Enter a valid start or finish time.');
