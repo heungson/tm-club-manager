@@ -6,15 +6,19 @@ const { standingRows, labels, fromRoleGrid, fromAuthorityGrid } = require('./dat
 const sheets = 'https://sheets.googleapis.com/v4/spreadsheets';
 const drive = 'https://www.googleapis.com/drive/v3';
 const tokenUrl = 'https://oauth2.googleapis.com/token';
-const agendaColumns = ['meeting_id', 'item_id', 'position', 'type', 'included', 'title', 'owner', 'owner_id', 'evaluator', 'evaluator_id', 'project', 'duration', 'notes'];
+const agendaColumns = ['meeting_id', 'item_id', 'position', 'type', 'included', 'title', 'owner', 'owner_id', 'evaluator', 'evaluator_id', 'project', 'duration', 'notes', 'questions'];
 const memberColumns = ['member_id', 'display_name', 'membership_type', 'status', 'joined_on'];
 const assignmentColumns = ['meeting_id', 'role', 'member_id', 'display_name'];
 const imageColumns = ['meeting_id', 'item_id', 'drive_file_id', 'fit', 'alt_text'];
 const scheduleColumns = ['meeting_id', 'item_id', 'planned_start', 'target_finish', 'planned_minutes'];
 const scheduleTab = 'Meeting Schedule';
-const agendaSignature = rows => JSON.stringify(rows.map(row => agendaColumns.map((_, index) => String(row[index] ?? ''))).sort((a, b) => a[1].localeCompare(b[1])));
+const agendaSignature = rows => JSON.stringify(rows.map(row => {
+  const values = agendaColumns.map((_, index) => String(row[index] ?? ''));
+  if (!values.at(-1)) values.pop();
+  return values;
+}).sort((a, b) => a[1].localeCompare(b[1])));
 const scheduleSignature = rows => JSON.stringify(rows.map(row => scheduleColumns.map((_, index) => String(row[index] ?? ''))).sort((a, b) => a[1].localeCompare(b[1])));
-const agendaRow = (id, item, index) => [id, item.id, index + 1, item.type, item.included ? 'TRUE' : 'FALSE', item.title, item.owner, item.ownerId, item.evaluator, item.evaluatorId, item.project, item.duration, item.notes];
+const agendaRow = (id, item, index) => [id, item.id, index + 1, item.type, item.included ? 'TRUE' : 'FALSE', item.title, item.owner, item.ownerId, item.evaluator, item.evaluatorId, item.project, item.duration, item.notes, item.questions || ''];
 
 function scheduleRows(meeting) {
   const rows = [];
@@ -126,8 +130,14 @@ function createGoogle(vault) {
       await json(`${base(id)}:batchUpdate`, body('POST', { requests: [{ addSheet: { properties: { title: tab } } }] }));
     }
     const rows = await values(id, `${quote(tab)}!A:${String.fromCharCode(64 + headers.length)}`);
-    if (rows.length && headers.some((header, index) => rows[0][index] !== header)) throw new Error(`${tab} has unexpected column headers.`);
-    if (!rows.length && create) await write(id, [{ range: `${quote(tab)}!A1`, values: [headers] }]);
+    const needsQuestionsHeader = tab === 'Agenda Items' && rows.length && !rows[0][headers.length - 1];
+    const expected = needsQuestionsHeader ? headers.slice(0, -1) : headers;
+    if (rows.length && expected.some((header, index) => rows[0][index] !== header)) throw new Error(`${tab} has unexpected column headers.`);
+    if (create && !rows.length) await write(id, [{ range: `${quote(tab)}!A1`, values: [headers] }]);
+    if (create && needsQuestionsHeader) {
+      const column = String.fromCharCode(64 + headers.length);
+      await write(id, [{ range: `${quote(tab)}!${column}1`, values: [[headers.at(-1)]] }]);
+    }
     return rows.slice(1);
   }
 
@@ -143,7 +153,7 @@ function createGoogle(vault) {
       meeting.plannedStart = meetingTime?.[2] || '';
       meeting.targetEnd = meetingTime?.[3] || '';
       meeting.scheduleSignature = scheduleSignature(timing);
-      if (saved.length) meeting.agenda = saved.filter(row => labels[row[3]]).sort((a, b) => Number(a[2]) - Number(b[2])).map(row => ({ id: row[1], type: row[3], included: row[4] === 'TRUE', title: row[5] || '', owner: row[6] || '', ownerId: row[7] || '', evaluator: row[8] || '', evaluatorId: row[9] || '', project: row[10] || '', duration: row[11] || '', notes: row[12] || '' }));
+      if (saved.length) meeting.agenda = saved.filter(row => labels[row[3]]).sort((a, b) => Number(a[2]) - Number(b[2])).map(row => ({ id: row[1], type: row[3], included: row[4] === 'TRUE', title: row[5] || '', owner: row[6] || '', ownerId: row[7] || '', evaluator: row[8] || '', evaluatorId: row[9] || '', project: row[10] || '', duration: row[11] || '', notes: row[12] || '', questions: row[13] || '' }));
       for (const item of meeting.agenda) {
         const itemTime = timing.find(row => row[1] === item.id);
         if (itemTime?.[4]) item.plannedMinutes = itemTime[4];
@@ -158,10 +168,15 @@ function createGoogle(vault) {
 
   async function saveMeeting(file, before, next) {
     const id = file.id;
-    const grid = await values(id, `${quote(before.tab)}!${before.column}1:${before.column}13`, '?valueRenderOption=UNFORMATTED_VALUE');
+    const grid = await values(id, `${quote(before.tab)}!${before.column}1:${before.column}43`, '?valueRenderOption=UNFORMATTED_VALUE');
     if (String(grid[1]?.[0]) !== before.number) throw new Error('The meeting moved in Google Sheets. Refresh it before saving.');
-    const rows = await table(id, 'Agenda Items', agendaColumns, true);
     const data = [];
+    for (const [key, row] of [['theme', 42], ['question', 43]]) {
+      if (before[key] === next[key]) continue;
+      if (String(grid[row - 1]?.[0] ?? '').trim() !== (before[key] || '')) throw new Error('The theme changed in Sheets. Refresh before saving.');
+      data.push({ range: `${quote(before.tab)}!${before.column}${row}`, values: [[next[key]]] });
+    }
+    const rows = await table(id, 'Agenda Items', agendaColumns, true);
     const meetingRows = rows.map((row, index) => ({ row, index: index + 2 })).filter(entry => entry.row[0] === before.id);
     if (before.agendaSignature && before.agendaSignature !== agendaSignature(meetingRows.map(entry => entry.row))) throw new Error('The agenda changed in Sheets. Refresh the meeting before saving.');
     const currentIds = new Set(next.agenda.map(item => item.id));

@@ -8,6 +8,20 @@ const tool = {
   inputSchema: { type: 'object', properties: { operation: { type: 'string', enum: ['list_paths', 'read_progress', 'find_resources'] }, path: { type: 'string' }, project: { type: 'string' } }, required: ['operation'], additionalProperties: false },
 };
 
+const clubTool = {
+  name: 'club_workspace',
+  description: 'Read club records or apply explicit user requests. Use list_meetings, roster, meeting or speeches to find exact ids first. For edits send only changed fields. Use meetingId for meetings, id for agenda items, members or scripts. Use memberId for role assignment. Add agenda items with type, move using position (1-based). Use new_meeting with number, date, theme. Saving a member needs name, type and status. Saving a speech needs title. Omit id only for creation. Use kakao_rooms to list KakaoTalk titles. Use add_kakao_rooms or remove_kakao_rooms with rooms containing ONLY the exact requested titles. Use save_kakao_rooms for explicit full list replacement. These settings never read chat content.',
+  inputSchema: {
+    type: 'object', additionalProperties: false, required: ['operation'],
+    properties: {
+      operation: { type: 'string', enum: ['list_meetings','roster','meeting','speeches','speech','new_meeting','edit_meeting','assign_role','add_item','edit_item','remove_item','save_member','save_speech','kakao_rooms','save_kakao_rooms','add_kakao_rooms','remove_kakao_rooms'] },
+      ...Object.fromEntries('meetingId id role memberId title type project duration notes questions plannedMinutes ownerId evaluatorId name status joined text number date theme plannedStart targetEnd word quote question event'.split(' ').map(key => [key, { type: 'string' }])),
+      rooms: { type: 'array', items: { type: 'string' } },
+      included: { type: 'boolean' }, position: { type: 'integer', minimum: 1 },
+    },
+  },
+};
+
 async function serve(run) {
   const secret = randomBytes(32).toString('base64url');
   const server = createServer(async (request, response) => {
@@ -19,7 +33,7 @@ async function serve(run) {
       let input = '';
       for await (const chunk of request) {
         input += chunk.toString();
-        if (input.length > 6000) throw new Error('Pathways request is too large.');
+        if (input.length > 100000) throw new Error('Club request is too large.');
       }
       const result = await run(JSON.parse(input));
       response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ result }));
@@ -41,14 +55,14 @@ function mcp() {
     try { request = JSON.parse(line); } catch { return; }
     if (request.id === undefined) return;
     if (request.method === 'initialize') return respond(request.id, { protocolVersion: request.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'toastmasters-pathways', version: '0.1.0' } });
-    if (request.method === 'tools/list') return respond(request.id, { tools: [{ ...tool, annotations: { readOnlyHint: true } }] });
+    if (request.method === 'tools/list') return respond(request.id, { tools: [{ ...tool, annotations: { readOnlyHint: true } }, clubTool] });
     if (request.method === 'ping') return respond(request.id, {});
-    if (request.method !== 'tools/call' || request.params?.name !== tool.name) {
+    if (request.method !== 'tools/call' || ![tool.name, clubTool.name].includes(request.params?.name)) {
       process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Unknown method or tool.' } })}\n`);
       return;
     }
     try {
-      const response = await fetch(endpoint, { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify(request.params.arguments), signal: AbortSignal.timeout(120000) });
+      const response = await fetch(endpoint, { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: request.params.name, args: request.params.arguments }), signal: AbortSignal.timeout(120000) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       respond(request.id, { content: [{ type: 'text', text: JSON.stringify(result.result) }] });
@@ -57,4 +71,4 @@ function mcp() {
 }
 
 if (require.main === module) mcp();
-module.exports = { tool, serve };
+module.exports = { tool, clubTool, serve };

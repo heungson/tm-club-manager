@@ -2,21 +2,33 @@
 
 *Electron desktop app wireframe · Sample names and meeting details*
 
-The app opens to **Meetings**. The left sidebar stays in place as you switch between preparing a deck, asking the assistant for help, managing members, and opening your own speech scripts. **Settings → Connections** is where you link club files and set up the assistant engines.
+The app opens to **Meetings → Agenda**. Use the top bar to switch tasks. At widths of 1100 pixels or more, the club assistant opens beside your work. Use **Assistant** in smaller windows. Select a thumbnail below the preview to change slides.
+
+The diagrams below record the earlier layout. The current app uses the top bar and a horizontal slide strip.
 
 Bracketed controls show proposed desktop buttons and fields.
 
 ### Visual identity
 
-The desktop app and presentation template use Toastmasters' True Maroon `#772432`, Loyal Blue `#004165`, Cool Gray `#A9B2B1`, and Happy Yellow `#F2DF74`. The sidebar uses Loyal Blue, primary actions use True Maroon, and Happy Yellow accents the active navigation and slide labels. The app bundles Montserrat for headings and Source Sans 3 for body text. [Toastmasters Brand Manual](https://content.toastmasters.org/image/upload/02330-001-0001-brand-manual.pdf)
+The Clubhouse uses a forest green navigation bar, cream or dark green surfaces, and pastel activity cards. The AI Co-planner opens on the left. Slides use dark green text on light backgrounds. The opening, debate and closing slides show the clubhouse stage unless the user supplies an image.
+
+### Prepare for a meeting
+
+Open **Meetings → Prepare** or select a task below the stage in the AI Co-planner. You can type the content yourself. **Draft with AI** sends the form fields to the selected model. The Table Topics brief includes the meeting theme. Edit the result or select **Undo draft** before saving.
+
+- **Meeting theme** saves the theme, a question, and the host’s opening, transitions and closing in the Welcome presenter notes.
+- **Prepared speech** saves a private script, project and target time under **My speeches**. Schedule a speech separately in Agenda.
+- **Table Topics** saves an introduction, handoff and questions. Put one question on each line. Each question gets its own slide.
+
+Saving meeting content also saves pending agenda edits. The app asks before these forms update a shared Google Sheet.
 
 Use the desktop toolbar for tools available on every page. Give each workspace one main focal point and use shared spacing, surface colors, and borders in both themes. In Meetings, the meeting theme and date establish context, and the audience preview gets the most space.
 
 ### Desktop controls
 
 - Use familiar icons for compact controls such as closing a panel, starting a conversation, or moving an agenda item up or down. Give each icon-only button an accessible name, hover tooltip, visible keyboard focus, and a 40 × 40 px hit area.
-- Pair a graphic with a visible label in the sidebar, on **Open Assistant**, and on the presenter’s **Previous** and **Next** buttons. Use visible labels for actions such as **Save agenda**, **Present…**, and **Remove…**. Give attachment chips an accessible name that identifies what will be removed.
-- Give the main action for the current task the maroon treatment. Keep supporting controls visually quieter and use the same icons for the same actions across pages. Check hover and focus states in light and dark themes.
+- Pair a graphic with a visible label in the top navigation, on **Assistant**, and on the presenter’s **Previous** and **Next** buttons. Use visible labels for actions such as **Save agenda**, **Present…**, and **Remove…**. Give attachment chips an accessible name that identifies what will be removed.
+- Give the main action for the current task the forest green treatment. Keep supporting controls visually quieter and use the same icons for the same actions across pages. Check hover and focus states in light and dark themes.
 
 [Fluent button guidance](https://fluent2.microsoft.design/components/web/react/core/button/usage) · [W3C button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/)
 
@@ -62,46 +74,41 @@ The app keeps the last synced meeting available if the workbook is temporarily u
 
 ### Build a different agenda for each meeting
 
-*Officer view · Example meeting with three speeches and a debate*
+Choose a starting point from **New meeting** or from the agenda toolbar.
 
-```text
-┌─ Meetings / Agenda · Meeting #45 ──────────────────────────────────────────────┐
-│ [Start from format…]  [Add speech]  [Add segment ▾]                            │
-│                                                                                │
-│ ORDER  AGENDA ITEM                     TIME       SELECTED ITEM                │
-│ 01     Welcome and introductions      10 min    Debate                         │
-│ 02     Prepared speech · Mina Park      4–6 min   Motion  [Enter motion…]      │
-│ 03     Prepared speech · Daniel Cho     5–7 min   Moderator [Alex Kim ▾]       │
-│ 04     Prepared speech · Robin Han      5–7 min   Duration [15 min]            │
-│ 05  ▸  Debate                          15 min                                  │
-│ 06     Evaluations and reports         20 min       [↑] [↓]                    │
-│ 07     Awards and closing              10 min    [Skip segment] [Remove…]      │
-│                                                                                │
-│                                                   [Cancel] [Save agenda]       │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-| Control | Behavior |
+| Starting point | What happens |
 | --- | --- |
-| **Start from format…** | Copies a starting agenda such as **Regular meeting** or **Speech marathon** into this meeting. If the meeting already has a saved agenda, ask before replacing it. |
-| **Add speech** | Adds one speech item with its own speaker, evaluator, project, title, and time range. Repeat for each planned speech. |
-| **Add segment ▾** | Offers Debate, Table Topics, Break, Education Session, and a custom segment. Debate has fields for the motion, moderator, and duration. |
-| **Move up / Move down** | Reorders the selected item. The deck follows the saved order. |
-| **Skip segment / Include segment** | Toggles whether the item appears in the deck and presenter cues. The item stays available in the editor if plans change again. |
-| **Remove…** | Removes the item from this meeting's agenda after confirmation. |
-| **Save agenda** | Saves the agenda for this meeting, updates its role slots, and rebuilds the slide preview. Missing speaker details or a missing debate motion are flagged in the editor. |
+| **Create with AI** | Describe the meeting, including the activities, start time and target finish. The selected model proposes an editable schedule for this meeting. Check the times and assign members before saving. |
+| **Use previous** | Select an earlier meeting. Copy its included segments, custom activity names, time limits and planned times. Keep this meeting’s standing roles. Previous speakers, evaluators, notes, questions and images stay behind. |
+| **Templates** | Choose Regular meeting, Speech marathon, Debate meeting or Custom. Custom starts with an empty agenda. |
+
+**Meeting readiness** shows the timing status, open key roles and incomplete speech or debate details. Select a warning to fix it. For an overrun, review the proposed cuts and select **Apply changes** to update the draft. The suggestions keep at least five minutes in each shortened break and Table Topics session. They leave speeches and evaluations unchanged.
+
+Edit a title or its minutes in the table. Select the name or **Assign…** to choose a member. Drag the handle to move a row. Open the arrow at the right for keyboard move controls, a project, a time limit, questions, presenter cues, or the skip and remove actions. Select the time summary to edit the start and target finish.
+
+Use **Print preview** to check the draft. **Save agenda** updates the slides. If you open **Slides** with unsaved edits, you can save first or view the last saved slides and keep your draft.
 
 A regular meeting can have two speeches and Table Topics. A debate meeting can have three speeches, a Debate segment, and its own running order. Every included speech gets its own title slide, and the evaluation segment pulls pairings from the included speeches. If Debate is included, the deck adds its motion slide and a handoff cue for the moderator. Slide numbers and **Up next** follow the generated deck.
+
+The Topicsmaster can enter one question per line in the **Table Topics** agenda item and save. The deck starts the segment with its title slide. Advance once the first participant is ready, and advance again for each new question. The printed agenda lists Table Topics as a single segment and keeps the questions off the handout.
 
 In the native meeting spreadsheet, an `Agenda Items` tab has one row per item with `meeting_id`, `item_id`, `position`, `type`, `included`, and the item's details. The app can seed an older meeting from its existing `26_Roles` speech fields. Once an agenda is saved, speech and segment details come from `Agenda Items`. `26_Roles` continues to supply meeting details and standing roles. Stable item IDs keep slide images and evaluator pairings attached when items move.
 
 ### Print the planned schedule
 
-In **Meetings → Agenda**, use **Set meeting times…** to enter the planned start and target finish in KST. Set **Planned minutes** for each included segment. The app adds those minutes in agenda order and shows the projected finish and any overrun. The speech time limit remains a separate field. For a 5–7 minute speech, a nine-minute segment can leave room for the introduction and written feedback.
+New meetings use 19:30–21:30 KST and start with editable segment budgets. When you open an older or imported agenda, the app fills missing timing in the draft. Save the agenda to keep those times. **Templates** supplies timed segments and keeps any meeting times you already entered. Applying a start time in **Set meeting times…** fills blank durations for included segments and keeps any durations you entered. The app calculates segment start and end times in agenda order and shows the projected finish and any overrun. A speech’s time limit is separate from its segment budget, which includes the introduction and written feedback.
 
 Choose **Open workbook agenda** to use the club’s existing A4 format. The app opens the dated agenda tab in a connected workbook when one matches the meeting, or opens **Agenda Template**. For an imported Excel workbook, it opens the original file and shows which tab to select. The existing template uses its own time cells and formulas.
 
-Choose **Preview printed agenda…** for the app’s A4 handout. It follows the club workbook’s two-column layout, with the meeting details on the left and the program on the right. It shows the current selections, including unsaved edits, with start and end times, role takers, and each speech’s project, title, time limit, speaker, and evaluator. Skipped segments stay off the handout and missing times appear as **TBD**. In a connected workbook, the `Meeting Schedule` tab stores app timing by meeting and item ID.
+Choose **Print preview** to check the A4 handout. If a dated worksheet exists, the full view uses its club information. When the agenda includes custom segments, the full view uses the app’s current program and times. Select **Original worksheet** to compare the last sync. **Save PDF** and **Print** use the selected view.
+
+### Shared Excel workbook
+
+In `27_Roles`, use one column per meeting. Enter the date in row 1 and the meeting number in row 2. In `27_Agenda`, give each active segment the same meeting date. The app ignores rows with blank dates. Copy the starter rows for each new program. Use **Order** to put a custom segment between existing items. For example, enter 105 for Officer Election between Awards at 100 and Closing at 110.
+
+For a prepared speech, enter the green, yellow and red times in **Cards**. Use spaces around the hyphens, as in `5 - 6 - 7`. The red time sets the suggested length. If both timing fields are blank, the app uses seven minutes.
+
+Use **Save & sync** to review the proposed cell updates. Chrome opens a separate profile for the club workbook. Use an account with edit access. The app checks the resulting values in Drive. If a save stops partway through, check the workbook before retrying. The 2026 sheet accepts role and speech fields. Custom segments for 2026 stay on this device and appear on the app handout. A refresh replaces local changes after confirmation.
 
 ### Assign role takers for the next meeting
 
@@ -112,9 +119,9 @@ Choose **Preview printed agenda…** for the app’s A4 handout. It follows the 
 │  [Next meeting: Mon, Nov 9 · #44 ▾]        1 open role   [Show open only]     │
 │                                                                               │
 │  ROLE             ASSIGNED TO              ASSIGN EVALUATOR 2                 │
-│  Toastmaster      Jamie Lee    [Change]    [Search members…]                  │
-│  Speaker 1        Mina Park    [Change]    Eligible members                   │
-│  Evaluator 2      Open         [Assign]    (●) Robin Han · No role yet        │
+│  Toastmaster      [Jamie Lee ✎]            [Search members…]                  │
+│  Speaker 1        [Mina Park ✎]            Eligible members                   │
+│  Evaluator 2      [Assign…]                (●) Robin Han · No role yet        │
 │                                           ( ) Jamie Lee · Toastmaster         │
 │                                                                               │
 │                                           [Cancel]  [Save assignment]         │
@@ -122,14 +129,18 @@ Choose **Preview printed agenda…** for the app’s A4 handout. It follows the 
 ```
 
 1. Open **Meetings**, select **Next meeting**, and go to **Roles**. The list shows imported assignments and open slots. Use **Show open only** to find vacancies.
-2. Select **Assign** next to an open role or **Change** next to a filled one. Search for a member. The picker filters by the club's eligibility rules and shows any other roles the member already holds at that meeting.
-3. Choose the member and select **Save assignment**. The saved name appears on the role list and in the slide preview. Use **Change** to replace the person or reopen the slot.
+2. In **Assigned to**, select **Assign…** for an open slot or click the current member’s name. The picker lists eligible members, the last time each was assigned this role, and their recent roles. Select a member to see their full history for past meetings. The Agenda editor uses the same picker and applies the choice to the agenda draft.
+3. Select **Save assignment**. The saved name appears on the role list and in the slide preview. Select the name again to replace the person or reopen the slot.
+
+The picker suggests eligible members with fewer other assignments for the meeting. Among those with the same workload, it favors people who have gone longest without the role, then people with fewer recorded meetings in that role. The officer chooses and saves the assignment.
 
 For standing roles such as Chairperson or Toastmaster, **Save assignment** writes the display name to `26_Roles` and the member ID to `Assignment IDs`. For agenda roles such as a speaker, their evaluator, or a Debate moderator, it saves the assignment on the corresponding `Agenda Items` row. **Agenda** and **Roles** use that same row. **Reopen role** clears the name and ID. If the app sees that the role changed since the officer opened it, it reloads the assignment and asks them to review the current name before saving. A failed save keeps the officer's selection in the picker so they can retry.
 
 ### Role Guide
 
-Open **Role Guide** from the sidebar, or select a role name under **Meetings → Roles**. Use the grouped role picker or search by role or duty. The instructions below show what to prepare and what to do during the meeting. The guide includes optional club duties such as Quiz Master and Debate Moderator. [Toastmasters club meeting roles](https://toastmasters.org/Membership/Club-Meeting-Roles)
+Open **Role Guide** from the top bar, or select a role name under **Meetings → Roles**. Use the grouped role picker or search by role or duty. The instructions below show what to prepare and what to do during the meeting. The guide includes optional club duties such as Quiz Master and Debate Moderator. [Toastmasters club meeting roles](https://toastmasters.org/Membership/Club-Meeting-Roles)
+
+Each role guide includes preparation steps, instructions for carrying out the role, and wording or a handoff to use. When a meeting is selected, it shows the relevant agenda segments and their planned times. The **Topicsmaster** guide links directly to the question editor and the slide deck.
 
 Choose **Toastmaster**, or use **Prepare to host** in **Meetings → Roles**. The guide shows the selected meeting, the assigned host, and three ways back into preparation.
 
@@ -236,7 +247,7 @@ This example follows Meeting #44's agenda. The numbering and included segments v
 | **03 · Word and quote** | Word, example, and quote of the day | Invite the Grammarian or Word and Quote Master to introduce them. |
 | **04–05 · Prepared speeches** | One title slide per scheduled speaker, with project and time range | Advance as each speaker is introduced. Hold the slide through the speech and leave time for written feedback. |
 | **06 · Break** | Return time | Leave it up until the Topicsmaster is ready. |
-| **07 · Table Topics** | Section title and Topicsmaster | Let the Topicsmaster give prompts aloud and call on participants. |
+| **07 · Table Topics** | Section title and Topicsmaster, followed by a slide for each saved question | Let the Topicsmaster call on a participant, then advance to reveal their question. |
 | **Optional · Debate** | Motion and moderator | Hand over to the moderator and hold the motion on screen while they run the debate. |
 | **08 · Evaluations** | Speech and evaluator pairings, followed by the role reports | Hand over to the General Evaluator for feedback and reports. |
 | **09 · Awards** | Award categories and winners when available in the deck | Leave categories up while votes are tallied. Announce live results aloud. |
@@ -263,7 +274,7 @@ This example follows Meeting #44's agenda. The numbering and included segments v
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The **Model** menu beneath the message box groups choices by **Codex CLI** and **Claude Code CLI**. Codex supplies its model catalog and supported reasoning levels. Claude uses the default or a selected model family. Switching models within one provider keeps the conversation. Switching providers starts a new conversation on the next send. The context bar shows the meeting fields or owned script that will be sent with the message. **Review draft** shows the proposed slide text and lets an officer apply it to the deck preview.
+New conversations start with **gpt-6.3-astra** and **Low** reasoning. The **Model** menu beneath the message box groups choices by **Codex CLI** and **Claude Code CLI**. Codex supplies its model catalog and supported reasoning levels. Claude uses the default or a selected model family. Switching models within one provider keeps the conversation. Switching providers starts a new conversation on the next send. Each message includes app screen text, the current selection, and relevant open draft fields. Expand the sharing summary for attachments and Pathways access. **Review draft** shows the proposed slide text and lets an officer apply it to the deck preview.
 
 - The compose icon in the header opens a new conversation. Selecting an item in **Conversations** reopens its thread.
 - **Add context…** opens a picker for a meeting or an owned script. The **×** on a context chip removes it from future messages.
@@ -355,7 +366,7 @@ Members can save drafts, reopen delivered speeches, and search their own library
 - **Google.** Enable the Drive, Sheets, and Google Picker APIs in a Google Cloud project and create a desktop OAuth client. Request `drive.file` access for files the user selects or the app creates. The linked Excel workbook needs a one-time **File → Save as Google Sheets** conversion before it can serve as the write-back target. Connect the resulting native Sheet through the picker.
 - **Codex.** The Electron main process starts `codex app-server` as a local child process and exchanges JSON-RPC messages over standard input and output. It streams replies to the Assistant pane and stores the Codex thread ID for resuming each conversation.
 - **Claude.** The main process starts `claude -p` with `--output-format stream-json`, reads the streamed events, and retains the Claude session ID to resume the conversation. The Assistant pane uses the same **Send**, **Stop**, and draft review controls for either engine.
-- **Credentials and edits.** The main process keeps app-managed credentials in OS-backed storage and lets Codex manage its own sign-in. It exposes specific operations to the UI. The assistant receives the attached context with its tools restricted for drafting. **Apply to slide** is an app action that checks the officer's access before applying the proposal.
+- **Credentials and edits.** The main process keeps app-managed credentials in OS-backed storage and lets Codex manage its own sign-in. It exposes specific operations to the UI. The assistant can search the web and use app tools to read records and make requested local edits. The app asks for confirmation before removing agenda items, clearing fields, or writing to a shared sheet. It has no message delivery tool.
 
 [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Google Picker for desktop apps](https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker) · [Codex App Server](https://learn.chatgpt.com/docs/app-server) · [Claude Code programmatic mode](https://code.claude.com/docs/en/headless) · [Claude authentication guidance](https://code.claude.com/docs/en/legal-and-compliance)
 

@@ -1,0 +1,49 @@
+button.tour-launch { background:var(--selected); border-color:transparent; color:var(--accent-ink); }
+body:has(#tour[open]) { overflow:hidden; }
+#tour {
+  width:100vw; height:100dvh; max-width:none; max-height:none; border:0; border-radius:0;
+  background:radial-gradient(ellipse at 24% 35%,light-dark(#fff4ce,#364b26),var(--paper) 58%);
+  --skin:#ffdf68; --shadow:#e99825; --coat:#377048; --shade:#163e29;
+}
+#tour[data-host=Jay] { --skin:#b36a3c; --shadow:#7b3d23; --coat:#ffc052; --shade:#c27a21; }
+#tour[data-host=Nari] { --skin:#fff2db; --shadow:#ffbd99; --coat:#ef8271; --shade:#b14235; }
+#tour[data-host=Leo] { --skin:#ff9d48; --shadow:#bd5c29; --coat:#6698c1; --shade:#2b5074; }
+#tour[data-host=Sam] { --coat:#a0d9b6; --shade:#609e76; }
+#tour:not([data-host=Jay]) .specs,
+#tour:not([data-host=Sam]) .bot,
+#tour:not([data-host=Mina]) :is(.beak,.tuft),
+#tour[data-host=Mina] :is(.ears,.nose) { display:none; }
+#tour[data-host=Nari] .ears ellipse { ry:21px; cy:87px; rx:8px; }
+.tour-shell { width:min(1320px,94%); min-height:100%; margin:auto; display:grid; grid-template-rows:auto 1fr auto auto; }
+#tour header,#tour footer { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:16px 0; background:none; }
+#tour header strong { font:750 1.1rem var(--heading); color:var(--accent-ink); }
+#tour header small,#tour-count { font:600 1rem 'Source Sans 3 Variable'; color:var(--muted); }
+.tour-content { display:grid; grid-template-columns:46% 1fr; align-items:center; gap:4%; }
+.tour-stage { position:relative; min-width:0; }
+.tour-stage canvas { width:100%; height:clamp(290px,55vh,620px); border-radius:26px; cursor:grab; touch-action:none; }
+.tour-stage canvas:active { cursor:grabbing; }
+.tour-stage small { position:absolute; bottom:20px; left:18px; border-radius:20px; padding:5px 12px; background:#172818cd; color:white; pointer-events:none; }
+.tour-stage svg { display:block; width:100%; max-height:60vh; }
+#tour-story { max-width:570px; }
+#tour-story h1 { margin:12px 0 18px; font:780 clamp(30px,3.7vw,54px)/1.08 var(--heading); letter-spacing:-.04em; }
+#tour-story p { font-size:clamp(18px,1.6vw,24px); line-height:1.48; margin:0 0 20px; }
+#tour-story button[aria-pressed=true],#tour nav button[aria-current=step] { background:var(--selected); color:var(--accent-ink); border-color:var(--accent-ink); }
+.tour-answer { margin-top:14px; min-height:3em; color:var(--accent-ink); font-size:1.15rem; font-weight:600; }
+#tour nav { display:grid; grid-template-columns:repeat(10,1fr); gap:5px; padding:12px 0; }
+#tour nav button { display:grid; justify-items:center; gap:4px; align-content:start; padding:8px 1px; font-size:clamp(12px,1.1vw,16px); border-color:transparent; background:none; }
+#tour nav button:hover { background:var(--hover); }
+#tour-next { min-width:130px; }
+@media (max-width:950px), (max-height:700px) {
+  #tour header small { display:none; }
+  #tour header button { padding:6px 8px; }
+  #tour header,#tour footer,#tour nav { padding:7px 0; }
+  #tour nav .art { width:32px; }
+  .tour-content { grid-template-columns:38% 1fr; }
+  #tour-story p { font-size:17px; margin-bottom:10px; }
+  #tour-story h1 { font-size:29px; margin:6px 0; }
+  .tour-answer { font-size:1rem; margin-top:6px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #tour-story h1,.tour-answer:not(:empty) { animation:take-stage .28s ease-out; }
+  @keyframes take-stage { from { opacity:0; transform:translateY(8px); } }
+}

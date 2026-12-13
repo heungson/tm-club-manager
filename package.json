@@ -13,7 +13,8 @@
     "electron": "^45.2.3",
     "exceljs": "^4.4.0",
     "playwright-core": "^1.65.0",
-    "pptxgenjs": "^4.0.1"
+    "pptxgenjs": "^4.0.1",
+    "three": "^0.187.0"
   },
   "overrides": {
     "image-size": "2.1.0",
